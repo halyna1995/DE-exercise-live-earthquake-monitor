@@ -1,0 +1,15 @@
+# Copy this file to airflow_settings.yaml and fill in your own values.
+# airflow_settings.yaml is in .gitignore: never commit it.
+airflow:
+  connections:
+    - conn_id: adls_quake
+      conn_type: wasb
+      conn_extra:
+        connection_string: "<storage connection string from Step 1.5>"
+    - conn_id: databricks_default
+      conn_type: databricks
+      conn_host: https://adb-<workspace-id>.<n>.azuredatabricks.net
+      conn_password: "<Databricks access token from Step 1.5>"
+  variables:
+    - variable_name: alert_webhook_url
+      variable_value: ""
