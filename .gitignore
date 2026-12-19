@@ -1,0 +1,22 @@
+# Secrets: never commit these
+.env
+airflow_settings.yaml
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Local Airflow / Astro files
+astro
+airflow-webserver.pid
+webserver_config.py
+airflow.cfg
+airflow.db
+logs/
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
