@@ -1,0 +1,8 @@
+{
+  // Airflow is installed in Docker, not in .venv, so VS Code cannot find its packages.
+  // Real import errors are found by "astro dev pytest".
+  "pylint.args": ["--disable=import-error"],
+  "python.analysis.diagnosticSeverityOverrides": {
+    "reportMissingImports": "none"
+  }
+}

@@ -10,6 +10,8 @@ Your answers, design choices and test results go here. How to run the project go
 
 - Why `CronDataIntervalTimetable("@hourly")` instead of `schedule="@hourly"`?
 
+In Airflow 3, "@hourly" gives a window where start and end are the same. My filter would remove almost all events, so the files would be empty. The DAG would still be green, so I would not notice it. CronDataIntervalTimetable gives a real one-hour window.
+
 ## Step 5: silver
 
 - PySpark or SQL, and why?
@@ -21,12 +23,12 @@ Your answers, design choices and test results go here. How to run the project go
 
 ## Step 8: tests
 
-| Test | Result |
-| --- | --- |
-| A: rerun gives the same result | |
-| B: out-of-order processing | |
-| C: backfill a week | |
-| D: reconcile with the source | |
+| Test                           | Result |
+| ------------------------------ | ------ |
+| A: rerun gives the same result |        |
+| B: out-of-order processing     |        |
+| C: backfill a week             |        |
+| D: reconcile with the source   |        |
 
 - A quake on 10 Nov with its last update on 19 Nov: which bronze file, and what does that mean for backfills?
 
