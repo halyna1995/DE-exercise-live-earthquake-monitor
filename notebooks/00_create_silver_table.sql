@@ -5,7 +5,7 @@
 
 -- COMMAND ----------
 
-CREATE TABLE IF NOT EXISTS <your_catalog>.quake.silver_events (
+CREATE TABLE IF NOT EXISTS dbw_quake_lab.quake.silver_events (
   event_id    STRING NOT NULL,
   event_time  TIMESTAMP,
   updated_at  TIMESTAMP,

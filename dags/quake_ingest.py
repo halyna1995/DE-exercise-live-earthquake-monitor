@@ -88,7 +88,6 @@ def quake_ingest():  # everything inside belongs to this DAG
         # Airflow saves this result (XCom), so other tasks can use it
         return {"blob": blob, "count": len(payload["features"])}
 
-    fetch_and_land()  # add the task to the DAG
     @task
     def warn_if_empty(result: dict) -> None:
         """Log a warning when an hour has no events."""

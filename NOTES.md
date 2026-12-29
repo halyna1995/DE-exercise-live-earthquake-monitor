@@ -15,7 +15,9 @@ In Airflow 3, "@hourly" gives a window where start and end are the same. My filt
 ## Step 5: silver
 
 - PySpark or SQL, and why?
+I chose SQL because I know it best, so I can explain and maintain it. I also tried PySpark. Both versions gave the same result for 29 December.
 - How do you handle null magnitudes and non-earthquake events?
+I keep events without a magnitude and events that are not earthquakes in silver, so no data is lost. The gold tables use only earthquakes.
 
 ## Step 7: orchestration
 
