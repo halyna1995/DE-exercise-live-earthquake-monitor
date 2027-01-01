@@ -30,10 +30,11 @@ One file is missing, so the sensor finds only 23 of 24 files. It waits 4 hours a
 | ------------------------------ | ------ |
 | A: rerun gives the same result | Passed. I cleared the run for 30 December. Before and after: n = 998, mag_sum = 2171.3, last_update = 2026-12-31 23:59:37 UTC. In my first try, Airflow skipped the Databricks job because it had already succeeded, so I set `durable=False` and repeated the test. |
 | B: out-of-order processing     | Passed. I ran the Databricks job for 29 December after 30 and 31 December were already loaded. MERGE metrics: 0 rows updated, 0 rows inserted. MERGE only updates a row when the new version has a later `updated_at`, so old files cannot overwrite newer data. |
-| C: backfill a week             |        |
-| D: reconcile with the source   |        |
+| C: backfill a week             | Passed. I loaded 10-17 November: 192 hourly runs and 8 daily runs, all successful, 24 files per day. Silver has 213, 198, 238, 197, 136, 178, 190 and 135 events for these days. Before the backfill I added `endtime` to the API request, because an old hour returned more than 20,000 events. During the backfill my computer restarted, and the Airflow retries finished the work. |
+| D: reconcile with the source   | Explained. For 10-17 November silver has 1485 events and USGS has 2552. The other 1067 events were updated after 17 November, so they are in later files that I did not load. 1485 + 1067 = 2552, and each day also matches exactly.        |
 
 - A quake on 10 Nov with its last update on 19 Nov: which bronze file, and what does that mean for backfills?
+It is in the file for the hour of its last update, in date=2026-11-19. So a backfill of 10-17 November does not find it. To get all events of an old day, the backfill must run from that day until today.
 
 ## Design choices
 
