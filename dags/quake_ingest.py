@@ -10,14 +10,16 @@ import requests  # send HTTP requests to the API
 from airflow.providers.microsoft.azure.hooks.wasb import (
     WasbHook,  # connect to Azure Storage
 )
-from airflow.sdk import dag, task  # turn functions into a DAG and tasks
+from airflow.sdk import Variable, dag, task  # settings, DAG and tasks
 from airflow.timetables.interval import (
     CronDataIntervalTimetable,  # schedule with real time windows
 )
+from include.alerts import alert_on_failure, send_message  # our own functions
 
 # --- Constants ---
 USGS_URL = "https://earthquake.usgs.gov/fdsnws/event/1/query"  # API address
 FMT = "%Y-%m-%dT%H:%M:%S"  # date format for the API; USGS assumes UTC
+ALERT_MAGNITUDE = 6  # send an alert for this magnitude or more
 logger = logging.getLogger(__name__)
 
 
@@ -33,7 +35,12 @@ logger = logging.getLogger(__name__)
     catchup=False,  # do not run all missed hours automatically
     max_active_runs=3,  # at most 3 runs at the same time
     # after an error, try 3 more times and wait 5 minutes between tries
-    default_args={"retries": 3, "retry_delay": timedelta(minutes=5)},
+    default_args={
+        "retries": 3,
+        "retry_delay": timedelta(minutes=5),
+        # send a message when a task fails after all retries
+        "on_failure_callback": alert_on_failure,
+    },
     tags=["quake"],  # label to find the DAG in the UI
 )
 def quake_ingest():  # everything inside belongs to this DAG
@@ -85,8 +92,21 @@ def quake_ingest():  # everything inside belongs to this DAG
             json.dumps(payload), container_name="lake", blob_name=blob, overwrite=True
         )
 
+        # --- 4. Find the big earthquakes ---
+        # "or 0": some events have no magnitude (None)
+        big = [
+            {
+                "id": f["id"],
+                "mag": f["properties"]["mag"],
+                "place": f["properties"]["place"],
+                "url": f["properties"]["url"],
+            }
+            for f in payload["features"]
+            if (f["properties"]["mag"] or 0) >= ALERT_MAGNITUDE
+        ]
+
         # Airflow saves this result (XCom), so other tasks can use it
-        return {"blob": blob, "count": len(payload["features"])}
+        return {"blob": blob, "count": len(payload["features"]), "big": big}
 
     @task
     def warn_if_empty(result: dict) -> None:
@@ -94,7 +114,37 @@ def quake_ingest():  # everything inside belongs to this DAG
         if result["count"] == 0:
             logger.warning("No events in %s. Is something broken?", result["blob"])
 
-    warn_if_empty(fetch_and_land())  # first fetch, then check the count
+    # short_circuit: when this returns False, Airflow skips the next task (notify)
+    @task.short_circuit
+    def any_big(result: dict) -> bool:
+        """Return True when there is at least one big earthquake."""
+        return len(result["big"]) > 0
+
+    # only one notify task at a time, so two runs cannot change the ID list together
+    @task(max_active_tis_per_dag=1)
+    def notify(result: dict) -> None:
+        """Send one message with the big earthquakes that are new for us."""
+        # USGS often updates the same earthquake, so we remember the IDs we sent
+        sent_ids = Variable.get("alerted_quake_ids", default=[], deserialize_json=True)
+        new = [q for q in result["big"] if q["id"] not in sent_ids]
+        if not new:
+            logger.info("We already sent an alert for these earthquakes")
+            return
+
+        lines = [f"M{q['mag']} - {q['place']} - {q['url']}" for q in new]
+        send_message("Big earthquake(s):\n" + "\n".join(lines))
+
+        # save the IDs after sending: if sending fails, the retry sends it again
+        Variable.set(
+            "alerted_quake_ids",
+            sent_ids + [q["id"] for q in new],
+            serialize_json=True,
+        )
+
+    # --- Order of the tasks ---
+    result = fetch_and_land()
+    warn_if_empty(result)
+    any_big(result) >> notify(result)
 
 
 quake_ingest()  # create the DAG so Airflow can find it

@@ -22,6 +22,7 @@ I keep events without a magnitude and events that are not earthquakes in silver,
 ## Step 7: orchestration
 
 - What happens if one hourly ingest run fails permanently? How would you notice and fix it?
+One file is missing, so the sensor finds only 23 of 24 files. It waits 4 hours and then fails, and the Databricks job does not start. I would notice it because both DAGs send an alert when a task fails. To fix it, I read the log, solve the problem and rerun the failed hour. Then I rerun quake_transform for that day.
 
 ## Step 8: tests
 
