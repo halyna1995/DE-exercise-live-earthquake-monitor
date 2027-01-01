@@ -38,4 +38,22 @@ It is in the file for the hour of its last update, in date=2026-11-19. So a back
 
 ## Design choices
 
+- **One file per hour in bronze.** The file name comes from the hour, not from the time of the run. A rerun replaces the same file, so there are no duplicates.
+- **Raw data stays in bronze.** If I find a mistake in my SQL, I can build silver again without calling the API.
+- **MERGE in silver.** USGS often updates an earthquake. MERGE on `event_id` keeps one row per earthquake and only accepts a newer `updated_at`.
+- **Gold is rebuilt on every run.** The tables are small, so a full rebuild is simple and safe.
+- **A mapping table for regions.** It changes names like `CA` to `California`. I can add a new name without changing the main query.
+- **The daily DAG waits for 24 files.** Databricks starts only when the day is complete.
+- **Alerts remember the IDs.** I save the IDs in an Airflow Variable, so each big earthquake gives one alert.
+- **No storage keys in Databricks.** Databricks reads the lake with a managed identity. Airflow uses connections, and the file with the secrets is not in Git.
+
 ## What I would change for production
+
+- **Run Airflow in the cloud.** Now it runs on my laptop. When the laptop sleeps, hours are missing and I need a backfill.
+- **Keep secrets in Azure Key ** and use an identity with only the rights it needs, not a storage key and a personal token.
+- **Load late updates for old days.** A backfill must run until today to get all updates (see test D).
+- **Handle deleted earthquakes.** USGS sometimes deletes an event, but my silver table keeps it.
+- **Send alerts to a team channel.** Now they go to the Airflow log when there is no Slack webhook.
+- **Add more tests and CI.** Now there is only one automatic test, which checks that the DAGs import.
+- **Separate test and production.** I would use two environments and create the Azure resources with code, for example Terraform.
+- **Watch the costs.** In my project the NAT gateway costs money every hour, also when nothing runs.
