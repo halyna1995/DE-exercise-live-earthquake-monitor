@@ -58,6 +58,9 @@ def quake_ingest():  # everything inside belongs to this DAG
             # earthquakes from 30 days before the window start;
             # without this, the API counts 30 days back from now
             "starttime": data_interval_start.subtract(days=30).strftime(FMT),
+            # no earthquakes after the window end; without this, a backfill of
+            # an old hour also downloads all newer events and hits the limit
+            "endtime": data_interval_end.strftime(FMT),
             "orderby": "time-asc",  # oldest events first
             "limit": 20000,  # maximum number of events the API returns
         }

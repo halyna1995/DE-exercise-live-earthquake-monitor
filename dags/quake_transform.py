@@ -63,6 +63,9 @@ def quake_transform():
         job_id=JOB_ID,
         # Airflow replaces {{ ... }} with the day of this run, e.g. 2026-12-25
         job_parameters={"run_date": "{{ data_interval_start | ds }}"},
+        # False: after "Clear" in Airflow, really start the job again;
+        # the default (True) skips the job when it already succeeded for this run
+        durable=False,
     )
 
     all_hours_landed() >> run_job  # first wait, then start the job

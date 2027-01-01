@@ -15,7 +15,7 @@ In Airflow 3, "@hourly" gives a window where start and end are the same. My filt
 ## Step 5: silver
 
 - PySpark or SQL, and why?
-I chose SQL because I know it best, so I can explain and maintain it. I also tried PySpark. Both versions gave the same result for 29 December.
+I chose SQL because I know it best, so I can explain and maintain it. I also ran the PySpark version for 29 December after the SQL version. It found nothing to add or update.
 - How do you handle null magnitudes and non-earthquake events?
 I keep events without a magnitude and events that are not earthquakes in silver, so no data is lost. The gold tables use only earthquakes.
 
@@ -28,8 +28,8 @@ One file is missing, so the sensor finds only 23 of 24 files. It waits 4 hours a
 
 | Test                           | Result |
 | ------------------------------ | ------ |
-| A: rerun gives the same result |        |
-| B: out-of-order processing     |        |
+| A: rerun gives the same result | Passed. I cleared the run for 30 December. Before and after: n = 998, mag_sum = 2171.3, last_update = 2026-12-31 23:59:37 UTC. In my first try, Airflow skipped the Databricks job because it had already succeeded, so I set `durable=False` and repeated the test. |
+| B: out-of-order processing     | Passed. I ran the Databricks job for 29 December after 30 and 31 December were already loaded. MERGE metrics: 0 rows updated, 0 rows inserted. MERGE only updates a row when the new version has a later `updated_at`, so old files cannot overwrite newer data. |
 | C: backfill a week             |        |
 | D: reconcile with the source   |        |
 
